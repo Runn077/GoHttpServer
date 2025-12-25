@@ -1,7 +1,37 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"log"
+	"log/slog"
+	"net/http"
+)
 
 func main() {
-	
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("/", handleHello)
+	mux.HandleFunc("/goodbye", handleGoodBye)
+
+	log.Fatal(http.ListenAndServe(":8080", mux))
+}
+
+func handleHello(w http.ResponseWriter, r *http.Request) {
+	wc, err := w.Write([]byte("Hello World\n"))
+	if err != nil {
+		slog.Error("Error writing response", "err", err)
+		return
+	}
+
+	fmt.Printf("%d bytes written\n", wc)
+}
+
+func handleGoodBye(w http.ResponseWriter, r *http.Request) {
+	wc, err := w.Write([]byte("Goodbye\n"))
+	if err != nil {
+		slog.Error("Error writing response", "err", err)
+		return
+	}
+
+	fmt.Printf("%d bytes written\n", wc)
 }
