@@ -7,17 +7,17 @@ import (
 	"testing"
 )
 
-func TestHandleHello(t *testing.T) {
+func TestHandleRoute(t *testing.T) {
 	w := httptest.NewRecorder()
 
-	handleHello(w, nil)
+	handleRoute(w, nil)
 
 	desiredCode := http.StatusOK
 	if w.Code != desiredCode {
 		t.Errorf("bad response code, expected %v but got %v\nbody: %s", desiredCode, w.Code, w.Body.String())
 	}
 
-	expectedMessage := []byte("Hello World\n")
+	expectedMessage := []byte("Welcome to the Homepage\n")
 	if !bytes.Equal(expectedMessage, w.Body.Bytes()) {
 		t.Errorf("bad return, go %q expected %q", w.Body.Bytes(), expectedMessage)
 	}
@@ -37,4 +37,58 @@ func TestHandleGoodBye(t *testing.T) {
 	if !bytes.Equal(expectedMessage, w.Body.Bytes()) {
 		t.Errorf("bad return, go %q expected %q", w.Body.Bytes(), expectedMessage)
 	}  
+}
+
+func TestHandleHelloParameterized(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/hello?user=TestMan", nil)
+
+	w := httptest.NewRecorder()
+
+	handleHelloParameterized(w, req)
+
+	desiredCode := http.StatusOK
+	if w.Code != desiredCode {
+		t.Errorf("Bad response code, expected %v but got %v\n", desiredCode, w.Code)
+	}
+
+	expectedMessage := []byte("Hello, TestMan\n")
+	if !bytes.Equal(expectedMessage, w.Body.Bytes()) {
+		t.Errorf("bad return, got %q expected %q", w.Body.Bytes(), expectedMessage)
+	}
+}
+
+func TestHandleHelloParameterizedNoParam(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/hello/", nil)
+
+	w := httptest.NewRecorder()
+
+	handleHelloParameterized(w, req)
+
+	desiredCode := http.StatusOK
+	if w.Code != desiredCode {
+		t.Errorf("Bad response code, expected %v but got %v\n", desiredCode, w.Code)
+	}
+
+	expectedMessage := []byte("Hello, User\n")
+	if !bytes.Equal(expectedMessage, w.Body.Bytes()) {
+		t.Errorf("bad return, got %q expected %q", w.Body.Bytes(), expectedMessage)
+	}
+}
+
+func TestHandleHelloParameterizedWrongParam(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/hello?foo=bar", nil)
+
+	w := httptest.NewRecorder()
+
+	handleHelloParameterized(w, req)
+
+	desiredCode := http.StatusOK
+	if w.Code != desiredCode {
+		t.Errorf("Bad response code, expected %v but got %v\n", desiredCode, w.Code)
+	}
+
+	expectedMessage := []byte("Hello, User\n")
+	if !bytes.Equal(expectedMessage, w.Body.Bytes()) {
+		t.Errorf("bad return, got %q expected %q", w.Body.Bytes(), expectedMessage)
+	}
 }

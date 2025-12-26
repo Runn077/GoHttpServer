@@ -1,7 +1,7 @@
 package main
 
 import (
-	"fmt"
+	"bytes"
 	"log"
 	"log/slog"
 	"net/http"
@@ -10,28 +10,46 @@ import (
 func main() {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("/", handleHello)
+	mux.HandleFunc("/", handleRoute)
 	mux.HandleFunc("/goodbye", handleGoodBye)
+	mux.HandleFunc("/hello/", handleHelloParameterized)
 
 	log.Fatal(http.ListenAndServe(":8080", mux))
 }
 
-func handleHello(w http.ResponseWriter, r *http.Request) {
-	wc, err := w.Write([]byte("Hello World\n"))
+func handleRoute(w http.ResponseWriter, _ *http.Request) {
+	_, err := w.Write([]byte("Welcome to the Homepage\n"))
 	if err != nil {
 		slog.Error("Error writing response", "err", err)
 		return
 	}
-
-	fmt.Printf("%d bytes written\n", wc)
 }
 
-func handleGoodBye(w http.ResponseWriter, r *http.Request) {
-	wc, err := w.Write([]byte("Goodbye\n"))
+func handleGoodBye(w http.ResponseWriter, _ *http.Request) {
+	_, err := w.Write([]byte("Goodbye\n"))
 	if err != nil {
 		slog.Error("Error writing response", "err", err)
 		return
 	}
+}
 
-	fmt.Printf("%d bytes written\n", wc)
+func handleHelloParameterized(w http.ResponseWriter, r *http.Request){
+	params := r.URL.Query() 
+	userList := params["user"]
+
+	username := "User"
+	if len(userList) > 0 {
+		username = userList[0]
+	}
+
+	var output bytes.Buffer
+	output.WriteString("Hello, ")
+	output.WriteString(username)
+	output.WriteString("\n")
+
+	_, err := w.Write(output.Bytes())
+	if err != nil {
+		slog.Error("Error writing response body", "err", err)
+		return
+	}
 }
