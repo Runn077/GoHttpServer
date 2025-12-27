@@ -10,9 +10,11 @@ import (
 func main() {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("/", handleRoute)
+	mux.HandleFunc("/{$}", handleRoute)
 	mux.HandleFunc("/goodbye", handleGoodBye)
 	mux.HandleFunc("/hello/", handleHelloParameterized)
+	mux.HandleFunc("/responses/{user}/hello", handleUserResponsesHello)
+	mux.HandleFunc("/user/hello/", handleHelloHeader)
 
 	log.Fatal(http.ListenAndServe(":8080", mux))
 }
@@ -42,6 +44,26 @@ func handleHelloParameterized(w http.ResponseWriter, r *http.Request){
 		username = userList[0]
 	}
 
+	handleHello(w, username)
+}
+
+func handleUserResponsesHello(w http.ResponseWriter, r *http.Request) {
+	username := r.PathValue("user")
+
+	handleHello(w, username)
+}
+
+func handleHelloHeader(w http.ResponseWriter, r *http.Request) {
+	username := r.Header.Get("user")
+	if username == "" {
+		http.Error(w, "invalid username provided", http.StatusBadRequest)
+		return
+	}
+
+	handleHello(w, username)
+}
+
+func handleHello(w http.ResponseWriter, username string) {
 	var output bytes.Buffer
 	output.WriteString("Hello, ")
 	output.WriteString(username)
