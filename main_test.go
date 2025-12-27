@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -137,6 +138,78 @@ func TestHandleHelloHeaderNoHeader(t *testing.T) {
 	w := httptest.NewRecorder()
 
 	handleHelloHeader(w, req)
+
+	desiredCode := http.StatusBadRequest
+	if w.Code != desiredCode {
+		t.Errorf("Bad response code, expected %v but got %v\n", desiredCode, w.Code)
+	}
+
+	expectedMessage := []byte("invalid username provided\n")
+	if !bytes.Equal(expectedMessage, w.Body.Bytes()) {
+		t.Errorf("bad return, got %q expected %q", w.Body.Bytes(), expectedMessage)
+	}
+}
+
+func TestHandleJSON(t *testing.T) {
+	testRequest := UserData{
+		Name: "Test Man",
+	}
+
+	marshalledRequestBody, err := json.Marshal(testRequest)
+	if err != nil {
+		t.Fatalf("error marshalling test request body: %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/json", bytes.NewBuffer(marshalledRequestBody))
+
+	w := httptest.NewRecorder()
+
+	handleJSON(w, req)
+
+	desiredCode := http.StatusOK
+	if w.Code != desiredCode {
+		t.Errorf("Bad response code, expected %v but got %v\n", desiredCode, w.Code)
+	}
+
+	expectedMessage := []byte("Hello, Test Man\n")
+	if !bytes.Equal(expectedMessage, w.Body.Bytes()) {
+		t.Errorf("bad return, got %q expected %q", w.Body.Bytes(), expectedMessage)
+	}
+}
+
+func TestHandleJSONEmptyBody(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "/json", nil)
+
+	w := httptest.NewRecorder()
+
+	handleJSON(w, req)
+
+	desiredCode := http.StatusBadRequest
+	if w.Code != desiredCode {
+		t.Errorf("Bad response code, expected %v but got %v\n", desiredCode, w.Code)
+	}
+
+	expectedMessage := []byte("bad request body\n")
+	if !bytes.Equal(expectedMessage, w.Body.Bytes()) {
+		t.Errorf("bad return, got %q expected %q", w.Body.Bytes(), expectedMessage)
+	}
+}
+
+func TestHandleJSONEmptyNameField(t *testing.T) {
+	testRequest := UserData{
+		Name: "",
+	}
+
+	marshalledRequestBody, err := json.Marshal(testRequest)
+	if err != nil {
+		t.Fatalf("error marshalling test request body: %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/json", bytes.NewBuffer(marshalledRequestBody))
+
+	w := httptest.NewRecorder()
+
+	handleJSON(w, req)
 
 	desiredCode := http.StatusBadRequest
 	if w.Code != desiredCode {
