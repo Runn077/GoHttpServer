@@ -72,8 +72,12 @@ func handleHelloHeader(w http.ResponseWriter, r *http.Request) {
 
 func handleJSON(w http.ResponseWriter, r *http.Request) {
 	byteData, err := io.ReadAll(r.Body)
-	if err != nil || len(byteData) < 1{
+	if err != nil {
 		slog.Error("error reading request body", "err", err)
+		http.Error(w, "bad request body", http.StatusBadRequest)
+		return
+	}
+	if len(byteData) == 0 {
 		http.Error(w, "bad request body", http.StatusBadRequest)
 		return
 	}
